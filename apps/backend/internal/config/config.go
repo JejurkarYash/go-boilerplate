@@ -12,12 +12,12 @@ import (
 )
 
 type Config struct {
-	Primary  Primary        `koanf:"primary" validate:"required"`
-	Server   ServerConfig   `koanf:"server" validate:"required"`
-	Database DatabaseConfig `konf:"database" validate:"required"`
-	Redis    RedisConfig    `koanf:"redis" validate:"required"`
-	Auth     AuthConfig     `koanf:"auth" validate:"required"`
-	
+	Primary        Primary               `koanf:"primary" validate:"required"`
+	Server         ServerConfig          `koanf:"server" validate:"required"`
+	Database       DatabaseConfig        `konf:"database" validate:"required"`
+	Redis          RedisConfig           `koanf:"redis" validate:"required"`
+	Auth           AuthConfig            `koanf:"auth" validate:"required"`
+	Obeservability *ObeservabilityConfig `koanf:"obervability" validate:"required"`
 }
 
 // (App Enviroment , port , App Name)
@@ -88,6 +88,20 @@ func LoadConfig() (*Config, error) {
 	err = validate.Struct(mainConfig)
 	if err != nil {
 		logger.Fatal().Err(err).Msg("config validation failed")
+	}
+
+	// obervability config (if not provided setting it to default one )
+	if mainConfig.Obeservability == nil {
+		mainConfig.Obeservability = DefaultObervabilityConfig()
+	}
+
+	// overidding the service name from primary config
+	mainConfig.Obeservability.ServiceName = "Test"
+	mainConfig.Obeservability.Enviroment = mainConfig.Primary.Env
+
+	// validate obervability config
+	if err := mainConfig.Obeservability.Validate(); err != nil {
+		logger.Fatal().Err(err).Msg("invalid observability config")
 	}
 
 	return mainConfig, nil
