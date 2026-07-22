@@ -14,13 +14,13 @@ import (
 type Config struct {
 	Primary        Primary               `koanf:"primary" validate:"required"`
 	Server         ServerConfig          `koanf:"server" validate:"required"`
-	Database       DatabaseConfig        `konf:"database" validate:"required"`
+	Database       DatabaseConfig        `koanf:"database" validate:"required"`
 	Redis          RedisConfig           `koanf:"redis" validate:"required"`
 	Auth           AuthConfig            `koanf:"auth" validate:"required"`
-	Obeservability *ObeservabilityConfig `koanf:"obervability" validate:"required"`
+	Obeservability *ObeservabilityConfig `koanf:"observability"`
 }
 
-// (App Enviroment , port , App Name)
+// (App Environment, port, App Name)
 type Primary struct {
 	Env string `koanf:"env" validate:"required"`
 }
@@ -28,10 +28,10 @@ type Primary struct {
 // server configuration
 type ServerConfig struct {
 	Port               string   `koanf:"port" validate:"required"`
-	ReadTimeout        int      `koanf:"readTimeout" validate:"required"`
-	WriteTimeout       int      `koanf:"writeTimeout" validate:"required"`
-	IdleTimeout        int      `koanf:"idleTimeOut" validate:"required"`
-	CORSAllowedOrigins []string `koanf:"corsAllowedOrigins" validate:"required"`
+	ReadTimeout        int      `koanf:"read_timeout" validate:"required"`
+	WriteTimeout       int      `koanf:"write_timeout" validate:"required"`
+	IdleTimeout        int      `koanf:"idle_timeout" validate:"required"`
+	CORSAllowedOrigins []string `koanf:"cors_allowed_origins" validate:"required"`
 }
 
 // database config
@@ -41,11 +41,11 @@ type DatabaseConfig struct {
 	User            string `koanf:"user" validate:"required"`
 	Password        string `koanf:"password" validate:"required"`
 	Name            string `koanf:"name" validate:"required"`
-	SSLMode         string `koanf:"sslMode" validate:"required"`
-	MaxOpenConn     int    `koanf:"maxOpenConn" validate:"required"`
-	MaxIdleConn     int    `koanf:"maxIdleConn" validate:"required"`
-	ConnMaxLifetime int    `koanf:"connMaxLifetime" validate:"required" `
-	ConnMaxIdleTime int    `koanf:"connMaxIdleTime" validate:"required"`
+	SSLMode         string `koanf:"ssl_mode" validate:"required"`
+	MaxOpenConn     int    `koanf:"max_open_conn" validate:"required"`
+	MaxIdleConn     int    `koanf:"max_idle_conn" validate:"required"`
+	ConnMaxLifetime int    `koanf:"conn_max_lifetime" validate:"required"`
+	ConnMaxIdleTime int    `koanf:"conn_max_idle_time" validate:"required"`
 }
 
 type RedisConfig struct {
@@ -53,7 +53,7 @@ type RedisConfig struct {
 }
 
 type AuthConfig struct {
-	SecretyKey string `koanf:"secretKey" validate:"required"`
+	SecretyKey string `koanf:"secret_key" validate:"required"`
 }
 
 // function to load all configuarations
@@ -67,12 +67,16 @@ func LoadConfig() (*Config, error) {
 	k := koanf.New(".")
 
 	err := k.Load(env.Provider("GOTEMPLATE_", ".", func(s string) string {
-		return strings.ToLower(strings.TrimPrefix(s, "GOTEMPLATE_"))
+		return strings.Replace(
+			strings.ToLower(strings.TrimPrefix(s, "GOTEMPLATE_")),
+			"__",
+			".",
+			-1,
+		)
 	}), nil)
 
 	if err != nil {
 		logger.Fatal().Err(err).Msg("could not load the initial env variables")
-
 	}
 
 	mainConfig := &Config{}
