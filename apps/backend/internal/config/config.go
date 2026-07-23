@@ -18,6 +18,7 @@ type Config struct {
 	Redis          RedisConfig           `koanf:"redis" validate:"required"`
 	Auth           AuthConfig            `koanf:"auth" validate:"required"`
 	Obeservability *ObeservabilityConfig `koanf:"observability"`
+	Integration    IntegrationConfig     `koanf:"intigration"`
 }
 
 // (App Environment, port, App Name)
@@ -50,6 +51,10 @@ type DatabaseConfig struct {
 
 type RedisConfig struct {
 	Address string `koanf:"address" validate:"required"`
+}
+
+type IntegrationConfig struct {
+	ResentAPIKey string `koanf:"resendAPIKey"`
 }
 
 type AuthConfig struct {
