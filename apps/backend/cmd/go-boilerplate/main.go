@@ -1,21 +1,22 @@
 package main
 
 import (
-	"fmt"
-	"log"
+	"context"
+	"net/http"
+	"time"
 
 	"github.com/JejurkarYash/go-boilerplate/internal/config"
-	"github.com/JejurkarYash/go-boilerplate/internal/database"
 	"github.com/JejurkarYash/go-boilerplate/internal/logger"
+	"github.com/JejurkarYash/go-boilerplate/internal/server"
+	"github.com/gin-gonic/gin"
 )
 
 func main() {
-	fmt.Println("Hello World")
 
 	// loading configuration from env
 	cfg, configErr := config.LoadConfig()
 	if configErr != nil {
-		log.Fatal(configErr)
+		panic("failed to load config" + configErr.Error())
 	}
 
 	// Initializing the logger
@@ -25,16 +26,38 @@ func main() {
 		cfg.Obeservability.GetLogLevel(),
 	)
 
-	// Initalizing Db
-	db, dbErr := database.New(cfg)
-	if dbErr != nil {
-		appLogger.Fatal().Err(dbErr).Msg("Database connection failed")
-	}
-	sqlDB, err := db.DB()
+	// initializing the server
+	srv, err := server.New(cfg, &appLogger)
 	if err != nil {
-		appLogger.Fatal().Err(err).Msg("sqlDB error")
+		appLogger.Fatal().Err(err).Msg("Server initialization failed")
 	}
-	sqlDB.Ping()
 
-	appLogger.Info().Msg("Database succesfully connected")
+	if cfg.Primary.Env == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	//  defining router
+	router := gin.Default()
+	router.GET("/health", func(ctx *gin.Context) {
+		ctx.JSON(http.StatusOK, gin.H{
+			"status": "UP",
+			"env":    cfg.Primary.Env,
+		})
+	})
+
+	srv.SetupHTTPServer(router)
+
+	go func() {
+		if err := srv.Start(); err != nil && err != http.ErrServerClosed {
+			appLogger.Fatal().Err(err).Msg("server crashed")
+		}
+	}()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	if err := srv.Shutdown(ctx); err != nil {
+		appLogger.Fatal().Err(err).Msg("Graceful shutdown failed")
+	}
+	appLogger.Info().Msg("server exited cleanly ")
 }
